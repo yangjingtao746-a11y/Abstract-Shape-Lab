@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shape Reduce Lab</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="lab-shell">
+      <aside class="tool-panel" aria-label="形体概括参数">
+        <header class="brand">
+          <div class="mark" aria-hidden="true"></div>
+          <div>
+            <h1>Abstract Shape Lab</h1>
+            <p>具象图片转抽象</p>
+          </div>
+        </header>
+
+        <label id="dropZone" class="drop-zone">
+          <input id="imageInput" type="file" accept="image/*" />
+          <span class="drop-close" aria-hidden="true">×</span>
+          <span class="drop-plus" aria-hidden="true">＋</span>
+          <strong>上传图片</strong>
+          <small>也可以把图片拖到这里</small>
+          <canvas id="sourceCanvas" width="720" height="720" aria-label="原始图片预览"></canvas>
+        </label>
+
+        <fieldset class="option-box image-adjust">
+          <legend>图片调整</legend>
+          <label>
+            <span><b>对比度</b><output id="preContrastValue">1.00</output></span>
+            <input id="preContrast" type="range" min="0.5" max="2.5" step="0.05" value="1" />
+          </label>
+          <label>
+            <span><b>黑色阈值</b><output id="blackPointValue">0</output></span>
+            <input id="blackPoint" type="range" min="0" max="245" value="0" />
+          </label>
+          <label>
+            <span><b>白色阈值</b><output id="whitePointValue">255</output></span>
+            <input id="whitePoint" type="range" min="10" max="255" value="255" />
+          </label>
+          <label class="toggle">
+            <input id="keepOriginal" type="checkbox" />
+            底部保留原图
+          </label>
+          <label>
+            <span><b>原图透明度</b><output id="originalOpacityValue">35</output></span>
+            <input id="originalOpacity" type="range" min="0" max="100" value="35" />
+          </label>
+        </fieldset>
+
+        <div class="button-grid">
+          <button id="resetButton" type="button">重置参数</button>
+          <button id="stashButton" type="button">暂存当前</button>
+          <button id="compareButton" type="button">对比暂存</button>
+        </div>
+
+        <section class="sliders">
+          <label>
+            <span><b>概括程度</b><output id="detailValue">16</output></span>
+            <input id="detailRange" type="range" min="6" max="80" value="16" />
+          </label>
+          <label>
+            <span><b>背景剔除</b><output id="thresholdValue">48</output></span>
+            <input id="thresholdRange" type="range" min="18" max="110" value="48" />
+          </label>
+          <label>
+            <span><b>块面力度</b><output id="blockValue">2</output></span>
+            <input id="blockRange" type="range" min="0" max="4" value="2" />
+          </label>
+          <label>
+            <span><b>噪音</b><output id="noiseValue">0</output></span>
+            <input id="noiseRange" type="range" min="0" max="80" value="0" />
+          </label>
+        </section>
+
+        <fieldset class="option-box">
+          <legend>概括图形</legend>
+          <label>
+            <span><b>色相</b><output id="shapeHueValue">0</output></span>
+            <input id="shapeHue" type="range" min="0" max="360" value="0" />
+          </label>
+          <label>
+            <span><b>明度</b><output id="shapeLightValue">16</output></span>
+            <input id="shapeLight" type="range" min="0" max="100" value="16" />
+          </label>
+          <label>
+            <span><b>纯度</b><output id="shapeSatValue">22</output></span>
+            <input id="shapeSat" type="range" min="0" max="100" value="22" />
+          </label>
+          <label>
+            <span><b>表现方式</b></span>
+            <select id="shapeMode">
+              <option value="solid">纯色</option>
+              <option value="pattern">纹理</option>
+              <option value="both">纯色 + 纹理</option>
+            </select>
+          </label>
+          <label>
+            <span><b>纹理形状</b></span>
+            <select id="shapePattern">
+              <option value="circle">圆形</option>
+              <option value="heart">心形</option>
+              <option value="star">星星</option>
+              <option value="square">方形</option>
+              <option value="triangle">三角形</option>
+              <option value="text">文字</option>
+            </select>
+          </label>
+          <label>
+            <span><b>纹理文字</b></span>
+            <textarea id="shapeText" rows="3" maxlength="120">TEXT</textarea>
+          </label>
+          <label>
+            <span><b>纹理大小</b><output id="shapePatternSizeValue">18</output></span>
+            <input id="shapePatternSize" type="range" min="4" max="90" value="18" />
+          </label>
+          <label>
+            <span><b>横向间距</b><output id="shapePatternGapValue">34</output></span>
+            <input id="shapePatternGap" type="range" min="8" max="140" value="34" />
+          </label>
+          <label>
+            <span><b>行距</b><output id="shapePatternRowGapValue">34</output></span>
+            <input id="shapePatternRowGap" type="range" min="8" max="140" value="34" />
+          </label>
+          <label class="toggle">
+            <input id="shapePatternGapLinked" type="checkbox" checked />
+            绑定间距
+          </label>
+        </fieldset>
+
+        <fieldset class="option-box">
+          <legend>描边</legend>
+          <label class="toggle">
+            <input id="strokeEnabled" type="checkbox" />
+            需要描边
+          </label>
+          <label>
+            <span><b>粗细</b><output id="strokeWidthValue">6</output></span>
+            <input id="strokeWidth" type="range" min="1" max="80" value="6" />
+          </label>
+          <label>
+            <span><b>色相</b><output id="strokeHueValue">0</output></span>
+            <input id="strokeHue" type="range" min="0" max="360" value="0" />
+          </label>
+          <label>
+            <span><b>明度</b><output id="strokeLightValue">8</output></span>
+            <input id="strokeLight" type="range" min="0" max="100" value="8" />
+          </label>
+          <label>
+            <span><b>纯度</b><output id="strokeSatValue">22</output></span>
+            <input id="strokeSat" type="range" min="0" max="100" value="22" />
+          </label>
+          <label>
+            <span><b>边角连接</b></span>
+            <select id="strokeJoin">
+              <option value="miter">斜接</option>
+              <option value="round">圆角</option>
+              <option value="bevel">斜角</option>
+            </select>
+          </label>
+          <label>
+            <span><b>斜接限制</b><output id="miterLimitValue">10</output></span>
+            <input id="miterLimit" type="range" min="1" max="30" value="10" />
+          </label>
+          <label>
+            <span><b>表现方式</b></span>
+            <select id="strokeMode">
+              <option value="solid">纯线</option>
+              <option value="pattern">纹理线</option>
+              <option value="both">纯线 + 纹理线</option>
+            </select>
+          </label>
+          <label>
+            <span><b>纹理形状</b></span>
+            <select id="strokePattern">
+              <option value="text">文字</option>
+              <option value="circle">圆形</option>
+              <option value="heart">心形</option>
+              <option value="star">星星</option>
+              <option value="square">方形</option>
+              <option value="triangle">三角形</option>
+            </select>
+          </label>
+          <label>
+            <span><b>纹理文字</b></span>
+            <textarea id="strokeText" rows="3" maxlength="120">LINE</textarea>
+          </label>
+          <label>
+            <span><b>纹理大小</b><output id="strokePatternSizeValue">18</output></span>
+            <input id="strokePatternSize" type="range" min="4" max="90" value="18" />
+          </label>
+          <label>
+            <span><b>横向间距</b><output id="strokePatternGapValue">28</output></span>
+            <input id="strokePatternGap" type="range" min="6" max="140" value="28" />
+          </label>
+          <label>
+            <span><b>行距</b><output id="strokePatternRowGapValue">28</output></span>
+            <input id="strokePatternRowGap" type="range" min="6" max="140" value="28" />
+          </label>
+          <label class="toggle">
+            <input id="strokePatternGapLinked" type="checkbox" checked />
+            绑定间距
+          </label>
+          <label>
+            <span><b>纹理噪音</b><output id="strokePatternNoiseValue">0</output></span>
+            <input id="strokePatternNoise" type="range" min="0" max="100" value="0" />
+          </label>
+        </fieldset>
+
+        <fieldset class="option-box">
+          <legend>画布背景</legend>
+          <label>
+            <span><b>色相</b><output id="bgHueValue">356</output></span>
+            <input id="bgHue" type="range" min="0" max="360" value="356" />
+          </label>
+          <label>
+            <span><b>明度</b><output id="bgLightValue">66</output></span>
+            <input id="bgLight" type="range" min="0" max="100" value="66" />
+          </label>
+          <label>
+            <span><b>纯度</b><output id="bgSatValue">26</output></span>
+            <input id="bgSat" type="range" min="0" max="100" value="26" />
+          </label>
+          <label>
+            <span><b>表现方式</b></span>
+            <select id="bgMode">
+              <option value="solid">纯色</option>
+              <option value="pattern">纹理</option>
+              <option value="both">纯色 + 纹理</option>
+            </select>
+          </label>
+          <label>
+            <span><b>纹理形状</b></span>
+            <select id="bgPattern">
+              <option value="circle">圆形</option>
+              <option value="heart">心形</option>
+              <option value="star">星星</option>
+              <option value="square">方形</option>
+              <option value="triangle">三角形</option>
+              <option value="text">文字</option>
+            </select>
+          </label>
+          <label>
+            <span><b>纹理文字</b></span>
+            <textarea id="bgText" rows="3" maxlength="120">BG</textarea>
+          </label>
+          <label>
+            <span><b>纹理大小</b><output id="bgPatternSizeValue">14</output></span>
+            <input id="bgPatternSize" type="range" min="4" max="90" value="14" />
+          </label>
+          <label>
+            <span><b>横向间距</b><output id="bgPatternGapValue">42</output></span>
+            <input id="bgPatternGap" type="range" min="8" max="160" value="42" />
+          </label>
+          <label>
+            <span><b>行距</b><output id="bgPatternRowGapValue">42</output></span>
+            <input id="bgPatternRowGap" type="range" min="8" max="160" value="42" />
+          </label>
+          <label class="toggle">
+            <input id="bgPatternGapLinked" type="checkbox" checked />
+            绑定间距
+          </label>
+        </fieldset>
+
+        <div class="export-actions">
+          <div class="button-grid">
+            <button id="downloadPng" type="button">导出 PNG</button>
+            <button id="downloadSvg" type="button">导出 SVG</button>
+          </div>
+          <label class="toggle">
+            <input id="keepParts" type="checkbox" checked />
+            保留分离部件
+          </label>
+          <label class="toggle">
+            <input id="transparentBg" type="checkbox" />
+            导出无背景 PNG
+          </label>
+        </div>
+      </aside>
+
+      <section class="preview-panel" aria-label="实时预览">
+        <header class="preview-header">
+          <div>
+            <h2>实时预览</h2>
+            <p>上传一张图片，自动转成概括图形。</p>
+          </div>
+        </header>
+
+        <div class="canvas-board">
+          <div class="artboard">
+            <canvas id="resultCanvas" width="720" height="720" aria-label="概括结果画布"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <aside id="stashPanel" class="stash-panel" aria-label="暂存项">
+        <div class="stash-head">
+          <strong>暂存</strong>
+          <span id="stashCount">0</span>
+        </div>
+        <div id="stashTray" class="stash-tray"></div>
+        <button id="stashBookmark" class="stash-bookmark" type="button" aria-label="展开暂存">暂存</button>
+      </aside>
+
+      <section id="comparePanel" class="compare-panel" aria-label="暂存对比" hidden>
+        <header class="compare-head">
+          <div>
+            <h2>暂存对比</h2>
+            <p>平铺查看当前暂存图，可单独删除或下载。</p>
+          </div>
+          <button id="closeCompareButton" type="button">关闭</button>
+        </header>
+        <div id="compareGrid" class="compare-grid"></div>
+      </section>
+    </main>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
