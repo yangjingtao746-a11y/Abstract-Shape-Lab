@@ -298,9 +298,27 @@ h2 {
   font-weight: 800;
 }
 
-output {
+.mode-panel[hidden] {
+  display: none;
+}
+
+.value-input {
+  width: 68px;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.value-input:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 input[type="range"] {

@@ -23,10 +23,44 @@ const controls = {
   whitePoint: document.querySelector("#whitePoint"),
   keepOriginal: document.querySelector("#keepOriginal"),
   originalOpacity: document.querySelector("#originalOpacity"),
+  generationMode: document.querySelector("#generationMode"),
   detail: document.querySelector("#detailRange"),
   threshold: document.querySelector("#thresholdRange"),
   block: document.querySelector("#blockRange"),
   noise: document.querySelector("#noiseRange"),
+  lumaDark: document.querySelector("#lumaDark"),
+  lumaLight: document.querySelector("#lumaLight"),
+  lumaComplexity: document.querySelector("#lumaComplexity"),
+  darkHue: document.querySelector("#darkHue"),
+  darkLight: document.querySelector("#darkLight"),
+  darkSat: document.querySelector("#darkSat"),
+  darkMode: document.querySelector("#darkMode"),
+  darkPattern: document.querySelector("#darkPattern"),
+  darkText: document.querySelector("#darkText"),
+  darkPatternSize: document.querySelector("#darkPatternSize"),
+  darkPatternGap: document.querySelector("#darkPatternGap"),
+  darkPatternRowGap: document.querySelector("#darkPatternRowGap"),
+  darkPatternGapLinked: document.querySelector("#darkPatternGapLinked"),
+  midHue: document.querySelector("#midHue"),
+  midLight: document.querySelector("#midLight"),
+  midSat: document.querySelector("#midSat"),
+  midMode: document.querySelector("#midMode"),
+  midPattern: document.querySelector("#midPattern"),
+  midText: document.querySelector("#midText"),
+  midPatternSize: document.querySelector("#midPatternSize"),
+  midPatternGap: document.querySelector("#midPatternGap"),
+  midPatternRowGap: document.querySelector("#midPatternRowGap"),
+  midPatternGapLinked: document.querySelector("#midPatternGapLinked"),
+  lightHue: document.querySelector("#lightHue"),
+  lightLight: document.querySelector("#lightLight"),
+  lightSat: document.querySelector("#lightSat"),
+  lightMode: document.querySelector("#lightMode"),
+  lightPattern: document.querySelector("#lightPattern"),
+  lightText: document.querySelector("#lightText"),
+  lightPatternSize: document.querySelector("#lightPatternSize"),
+  lightPatternGap: document.querySelector("#lightPatternGap"),
+  lightPatternRowGap: document.querySelector("#lightPatternRowGap"),
+  lightPatternGapLinked: document.querySelector("#lightPatternGapLinked"),
   transparentBg: document.querySelector("#transparentBg"),
   shapeHue: document.querySelector("#shapeHue"),
   shapeLight: document.querySelector("#shapeLight"),
@@ -70,6 +104,27 @@ const controls = {
   blackPointValue: document.querySelector("#blackPointValue"),
   whitePointValue: document.querySelector("#whitePointValue"),
   originalOpacityValue: document.querySelector("#originalOpacityValue"),
+  lumaDarkValue: document.querySelector("#lumaDarkValue"),
+  lumaLightValue: document.querySelector("#lumaLightValue"),
+  lumaComplexityValue: document.querySelector("#lumaComplexityValue"),
+  darkHueValue: document.querySelector("#darkHueValue"),
+  darkLightValue: document.querySelector("#darkLightValue"),
+  darkSatValue: document.querySelector("#darkSatValue"),
+  darkPatternSizeValue: document.querySelector("#darkPatternSizeValue"),
+  darkPatternGapValue: document.querySelector("#darkPatternGapValue"),
+  darkPatternRowGapValue: document.querySelector("#darkPatternRowGapValue"),
+  midHueValue: document.querySelector("#midHueValue"),
+  midLightValue: document.querySelector("#midLightValue"),
+  midSatValue: document.querySelector("#midSatValue"),
+  midPatternSizeValue: document.querySelector("#midPatternSizeValue"),
+  midPatternGapValue: document.querySelector("#midPatternGapValue"),
+  midPatternRowGapValue: document.querySelector("#midPatternRowGapValue"),
+  lightHueValue: document.querySelector("#lightHueValue"),
+  lightLightValue: document.querySelector("#lightLightValue"),
+  lightSatValue: document.querySelector("#lightSatValue"),
+  lightPatternSizeValue: document.querySelector("#lightPatternSizeValue"),
+  lightPatternGapValue: document.querySelector("#lightPatternGapValue"),
+  lightPatternRowGapValue: document.querySelector("#lightPatternRowGapValue"),
   detailValue: document.querySelector("#detailValue"),
   thresholdValue: document.querySelector("#thresholdValue"),
   blockValue: document.querySelector("#blockValue"),
@@ -100,6 +155,7 @@ const controls = {
 let currentImage = null;
 let currentImageDataUrl = "";
 let lastShapes = [];
+let currentRenderMode = "contour";
 let stashItems = [];
 let hasRenderedImage = false;
 const size = sourceCanvas.width;
@@ -108,10 +164,41 @@ const defaults = {
   blackPoint: "0",
   whitePoint: "255",
   originalOpacity: "35",
+  generationMode: "contour",
   detail: "16",
   threshold: "48",
   block: "2",
   noise: "0",
+  lumaDark: "85",
+  lumaLight: "170",
+  lumaComplexity: "48",
+  darkHue: "0",
+  darkLight: "10",
+  darkSat: "0",
+  darkMode: "solid",
+  darkPattern: "circle",
+  darkText: "DARK",
+  darkPatternSize: "16",
+  darkPatternGap: "28",
+  darkPatternRowGap: "28",
+  midHue: "0",
+  midLight: "45",
+  midSat: "0",
+  midMode: "solid",
+  midPattern: "circle",
+  midText: "MID",
+  midPatternSize: "14",
+  midPatternGap: "34",
+  midPatternRowGap: "34",
+  lightHue: "0",
+  lightLight: "85",
+  lightSat: "0",
+  lightMode: "solid",
+  lightPattern: "circle",
+  lightText: "LIGHT",
+  lightPatternSize: "12",
+  lightPatternGap: "42",
+  lightPatternRowGap: "42",
   shapeHue: "0",
   shapeLight: "16",
   shapeSat: "22",
@@ -145,38 +232,40 @@ const defaults = {
   bgPatternRowGap: "42",
 };
 
+function valuePairKeys() {
+  return Object.keys(controls).filter((key) => {
+    const baseKey = key.replace(/Value$/, "");
+    return key.endsWith("Value") && controls[baseKey] instanceof HTMLInputElement && controls[baseKey].type === "range";
+  });
+}
+
+function formatRangeValue(range) {
+  const step = range.step;
+  if (step && step !== "any" && step.includes(".")) {
+    return Number(range.value).toFixed(step.split(".")[1].length);
+  }
+  return range.value;
+}
+
 function updateReadouts() {
-  controls.preContrastValue.textContent = Number(controls.preContrast.value).toFixed(2);
-  controls.blackPointValue.textContent = controls.blackPoint.value;
-  controls.whitePointValue.textContent = controls.whitePoint.value;
-  controls.originalOpacityValue.textContent = controls.originalOpacity.value;
-  controls.detailValue.textContent = controls.detail.value;
-  controls.thresholdValue.textContent = controls.threshold.value;
-  controls.blockValue.textContent = controls.block.value;
-  controls.noiseValue.textContent = controls.noise.value;
-  controls.shapeHueValue.textContent = controls.shapeHue.value;
-  controls.shapeLightValue.textContent = controls.shapeLight.value;
-  controls.shapeSatValue.textContent = controls.shapeSat.value;
-  controls.shapePatternSizeValue.textContent = controls.shapePatternSize.value;
-  controls.shapePatternGapValue.textContent = controls.shapePatternGap.value;
-  controls.shapePatternRowGapValue.textContent = controls.shapePatternRowGap.value;
-  controls.strokeWidthValue.textContent = controls.strokeWidth.value;
-  controls.strokeHueValue.textContent = controls.strokeHue.value;
-  controls.strokeLightValue.textContent = controls.strokeLight.value;
-  controls.strokeSatValue.textContent = controls.strokeSat.value;
-  controls.miterLimitValue.textContent = controls.miterLimit.value;
-  controls.strokePatternSizeValue.textContent = controls.strokePatternSize.value;
-  controls.strokePatternGapValue.textContent = controls.strokePatternGap.value;
-  controls.strokePatternRowGapValue.textContent = controls.strokePatternRowGap.value;
-  controls.strokePatternNoiseValue.textContent = controls.strokePatternNoise.value;
-  controls.bgHueValue.textContent = controls.bgHue.value;
-  controls.bgLightValue.textContent = controls.bgLight.value;
-  controls.bgSatValue.textContent = controls.bgSat.value;
-  controls.bgPatternSizeValue.textContent = controls.bgPatternSize.value;
-  controls.bgPatternGapValue.textContent = controls.bgPatternGap.value;
-  controls.bgPatternRowGapValue.textContent = controls.bgPatternRowGap.value;
+  updateModePanels();
+  valuePairKeys().forEach((valueKey) => {
+    const range = controls[valueKey.replace(/Value$/, "")];
+    controls[valueKey].value = formatRangeValue(range);
+  });
   controls.compareButton.disabled = stashItems.length === 0;
   controls.stashButton.disabled = !hasRenderedImage;
+}
+
+function configureValueInputs() {
+  valuePairKeys().forEach((valueKey) => {
+    const input = controls[valueKey];
+    const range = controls[valueKey.replace(/Value$/, "")];
+    input.min = range.min;
+    input.max = range.max;
+    input.step = range.step || "1";
+    input.inputMode = input.step.includes(".") ? "decimal" : "numeric";
+  });
 }
 
 function syncLinkedGap(layer, source) {
@@ -186,6 +275,16 @@ function syncLinkedGap(layer, source) {
   if (!linked?.checked) return;
   if (source === rowGap) gap.value = rowGap.value;
   else rowGap.value = gap.value;
+}
+
+function updateModePanels() {
+  const isLuma = controls.generationMode.value === "luma";
+  document.querySelectorAll(".mode-contour").forEach((item) => {
+    item.hidden = isLuma;
+  });
+  document.querySelectorAll(".mode-luma").forEach((item) => {
+    item.hidden = !isLuma;
+  });
 }
 
 function drawEmptyState() {
@@ -265,6 +364,18 @@ function getStrokeColor() {
 
 function getBackgroundFill() {
   return hslColor(controls.bgHue.value, controls.bgSat.value, controls.bgLight.value);
+}
+
+function getDarkColor() {
+  return hslColor(controls.darkHue.value, controls.darkSat.value, controls.darkLight.value);
+}
+
+function getMidColor() {
+  return hslColor(controls.midHue.value, controls.midSat.value, controls.midLight.value);
+}
+
+function getLightColor() {
+  return hslColor(controls.lightHue.value, controls.lightSat.value, controls.lightLight.value);
 }
 
 function getLayerSettings(layer, color) {
@@ -529,6 +640,107 @@ function componentToPolygon(points, mask, width, height, bins) {
   );
 }
 
+function makeMaskCanvas() {
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  return canvas;
+}
+
+function smoothedLumaSource(imageData) {
+  const complexity = Number(controls.lumaComplexity.value);
+  const blur = Math.max(0, (80 - complexity) * 0.28);
+  if (blur <= 0.2) return imageData;
+
+  const raw = makeMaskCanvas();
+  const rawCtx = raw.getContext("2d", { willReadFrequently: true });
+  rawCtx.putImageData(imageData, 0, 0);
+
+  const smooth = makeMaskCanvas();
+  const smoothCtx = smooth.getContext("2d", { willReadFrequently: true });
+  smoothCtx.filter = `blur(${blur.toFixed(2)}px)`;
+  smoothCtx.drawImage(raw, 0, 0);
+  smoothCtx.filter = "none";
+  return smoothCtx.getImageData(0, 0, size, size);
+}
+
+function makeLumaMasks(imageData) {
+  const darkCut = Number(controls.lumaDark.value);
+  const lightCut = Math.max(darkCut + 1, Number(controls.lumaLight.value));
+  const lumaSource = smoothedLumaSource(imageData);
+  const masks = {
+    dark: makeMaskCanvas(),
+    mid: makeMaskCanvas(),
+    light: makeMaskCanvas(),
+  };
+  const maskData = {
+    dark: new ImageData(size, size),
+    mid: new ImageData(size, size),
+    light: new ImageData(size, size),
+  };
+
+  for (let i = 0; i < lumaSource.data.length; i += 4) {
+    if (imageData.data[i + 3] <= 18) continue;
+    const luma = lumaSource.data[i] * 0.299 + lumaSource.data[i + 1] * 0.587 + lumaSource.data[i + 2] * 0.114;
+    const key = luma < darkCut ? "dark" : luma < lightCut ? "mid" : "light";
+    maskData[key].data[i] = 0;
+    maskData[key].data[i + 1] = 0;
+    maskData[key].data[i + 2] = 0;
+    maskData[key].data[i + 3] = 255;
+  }
+
+  Object.entries(masks).forEach(([key, canvas]) => {
+    canvas.getContext("2d").putImageData(maskData[key], 0, 0);
+  });
+  return masks;
+}
+
+function drawLayerThroughMask(context, maskCanvas, layer) {
+  const temp = makeMaskCanvas();
+  const tempCtx = temp.getContext("2d");
+  if (wantsSolid(layer)) {
+    tempCtx.fillStyle = layer.color;
+    tempCtx.fillRect(0, 0, size, size);
+  }
+  if (wantsPattern(layer)) drawPatternGrid(tempCtx, layer);
+  tempCtx.globalCompositeOperation = "destination-in";
+  tempCtx.drawImage(maskCanvas, 0, 0);
+  context.drawImage(temp, 0, 0);
+}
+
+function makeOutlineMask(maskCanvas) {
+  const radius = Math.max(1, Math.ceil(Number(controls.strokeWidth.value) / 2));
+  const outline = makeMaskCanvas();
+  const outlineCtx = outline.getContext("2d");
+  const steps = Math.max(8, Math.min(28, radius * 4));
+  outlineCtx.drawImage(maskCanvas, 0, 0);
+  for (let i = 0; i < steps; i += 1) {
+    const angle = (Math.PI * 2 * i) / steps;
+    outlineCtx.drawImage(maskCanvas, Math.cos(angle) * radius, Math.sin(angle) * radius);
+  }
+  outlineCtx.globalCompositeOperation = "destination-out";
+  outlineCtx.drawImage(maskCanvas, 0, 0);
+  return outline;
+}
+
+function drawLumaStroke(context, masks, layer) {
+  if (!controls.strokeEnabled.checked) return;
+  Object.values(masks).forEach((maskCanvas) => {
+    const outline = makeOutlineMask(maskCanvas);
+    drawLayerThroughMask(context, outline, layer);
+  });
+}
+
+function drawBackgroundLayer(context) {
+  const bgLayer = getLayerSettings("bg", getBackgroundFill());
+  if (controls.transparentBg.checked) return;
+  if (wantsSolid(bgLayer)) {
+    context.fillStyle = bgLayer.color;
+    context.fillRect(0, 0, size, size);
+  }
+  if (wantsPattern(bgLayer)) drawPatternGrid(context, bgLayer);
+}
+
 function addEdgeNoise(points, cx, cy) {
   const amount = Number(controls.noise.value);
   if (amount <= 0) return points;
@@ -555,6 +767,10 @@ function simplifyPolygon(points, minDistance) {
 }
 
 function processImage() {
+  if (controls.generationMode.value === "luma") {
+    processLumaMode();
+    return;
+  }
   const imageData = adjustedImageData(sourceCtx.getImageData(0, 0, size, size));
   const mask = makeMask(imageData, Number(controls.threshold.value));
   const components = findComponents(mask, size, size);
@@ -566,21 +782,38 @@ function processImage() {
   drawResult(lastShapes);
 }
 
+function processLumaMode() {
+  const imageData = adjustedImageData(sourceCtx.getImageData(0, 0, size, size));
+  lastShapes = [];
+  hasRenderedImage = true;
+  drawLumaResult(makeLumaMasks(imageData));
+}
+
+function drawLumaResult(masks) {
+  currentRenderMode = "luma";
+  updateReadouts();
+  const layers = [
+    ["dark", getLayerSettings("dark", getDarkColor())],
+    ["mid", getLayerSettings("mid", getMidColor())],
+    ["light", getLayerSettings("light", getLightColor())],
+  ];
+  const strokeLayer = getLayerSettings("stroke", getStrokeColor());
+  resultCtx.clearRect(0, 0, size, size);
+  drawOriginalUnderlay(resultCtx);
+  drawBackgroundLayer(resultCtx);
+  layers.forEach(([key, layer]) => drawLayerThroughMask(resultCtx, masks[key], layer));
+  drawLumaStroke(resultCtx, masks, strokeLayer);
+  if (controls.shapeCount) controls.shapeCount.textContent = "亮/灰/暗 3 层";
+}
+
 function drawResult(shapes) {
+  currentRenderMode = "contour";
   updateReadouts();
   const shapeLayer = getLayerSettings("shape", getShapeColor());
   const strokeLayer = getLayerSettings("stroke", getStrokeColor());
-  const bgLayer = getLayerSettings("bg", getBackgroundFill());
   resultCtx.clearRect(0, 0, size, size);
   drawOriginalUnderlay(resultCtx);
-
-  if (!controls.transparentBg.checked) {
-    if (wantsSolid(bgLayer)) {
-      resultCtx.fillStyle = bgLayer.color;
-      resultCtx.fillRect(0, 0, size, size);
-    }
-    if (wantsPattern(bgLayer)) drawPatternGrid(resultCtx, bgLayer);
-  }
+  drawBackgroundLayer(resultCtx);
 
   resultCtx.fillStyle = shapeLayer.color;
   if (wantsSolid(shapeLayer)) {
@@ -612,7 +845,10 @@ function drawResult(shapes) {
 }
 
 function currentParamsSummary() {
-  return `概括 ${controls.detail.value} / 噪音 ${controls.noise.value} / ${controls.transparentBg.checked ? "透明底" : "有背景"}`;
+  if (currentRenderMode === "luma") {
+    return `明度模式 / 复杂 ${controls.lumaComplexity.value} / 暗 ${controls.lumaDark.value} / 亮 ${controls.lumaLight.value} / ${controls.transparentBg.checked ? "透明底" : "有背景"}`;
+  }
+  return `轮廓概括 / 概括 ${controls.detail.value} / 噪音 ${controls.noise.value} / ${controls.transparentBg.checked ? "透明底" : "有背景"}`;
 }
 
 function stashCurrent() {
@@ -622,6 +858,7 @@ function stashCurrent() {
     id,
     name: `stash-${stashItems.length + 1}`,
     summary: currentParamsSummary(),
+    mode: currentRenderMode,
     shapes: lastShapes.length,
     dataUrl: resultCanvas.toDataURL("image/png"),
     svgText: buildSvg(),
@@ -669,7 +906,7 @@ function renderCompare() {
         <div class="compare-info">
           <strong>暂存 ${stashItems.length - index}</strong>
           <span>${item.summary}</span>
-          <span>${item.shapes} 个形</span>
+          <span>${item.mode === "luma" ? "亮/灰/暗 3 层" : `${item.shapes} 个形`}</span>
         </div>
         <div class="compare-actions">
           <button type="button" data-action="download-png" data-id="${item.id}">下载 PNG</button>
@@ -798,6 +1035,11 @@ function download(filename, href) {
 }
 
 function buildSvg() {
+  if (currentRenderMode === "luma") {
+    const image = resultCanvas.toDataURL("image/png");
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><image href="${escapeXml(image)}" x="0" y="0" width="${size}" height="${size}" preserveAspectRatio="none"/></svg>`;
+  }
+
   const shapeLayer = getLayerSettings("shape", getShapeColor());
   const strokeLayer = getLayerSettings("stroke", getStrokeColor());
   const bgLayer = getLayerSettings("bg", getBackgroundFill());
@@ -855,10 +1097,44 @@ controls.resetButton.addEventListener("click", () => {
   controls.whitePoint.value = defaults.whitePoint;
   controls.keepOriginal.checked = false;
   controls.originalOpacity.value = defaults.originalOpacity;
+  controls.generationMode.value = defaults.generationMode;
   controls.detail.value = defaults.detail;
   controls.threshold.value = defaults.threshold;
   controls.block.value = defaults.block;
   controls.noise.value = defaults.noise;
+  controls.lumaDark.value = defaults.lumaDark;
+  controls.lumaLight.value = defaults.lumaLight;
+  controls.lumaComplexity.value = defaults.lumaComplexity;
+  controls.darkHue.value = defaults.darkHue;
+  controls.darkLight.value = defaults.darkLight;
+  controls.darkSat.value = defaults.darkSat;
+  controls.darkMode.value = defaults.darkMode;
+  controls.darkPattern.value = defaults.darkPattern;
+  controls.darkText.value = defaults.darkText;
+  controls.darkPatternSize.value = defaults.darkPatternSize;
+  controls.darkPatternGap.value = defaults.darkPatternGap;
+  controls.darkPatternRowGap.value = defaults.darkPatternRowGap;
+  controls.darkPatternGapLinked.checked = true;
+  controls.midHue.value = defaults.midHue;
+  controls.midLight.value = defaults.midLight;
+  controls.midSat.value = defaults.midSat;
+  controls.midMode.value = defaults.midMode;
+  controls.midPattern.value = defaults.midPattern;
+  controls.midText.value = defaults.midText;
+  controls.midPatternSize.value = defaults.midPatternSize;
+  controls.midPatternGap.value = defaults.midPatternGap;
+  controls.midPatternRowGap.value = defaults.midPatternRowGap;
+  controls.midPatternGapLinked.checked = true;
+  controls.lightHue.value = defaults.lightHue;
+  controls.lightLight.value = defaults.lightLight;
+  controls.lightSat.value = defaults.lightSat;
+  controls.lightMode.value = defaults.lightMode;
+  controls.lightPattern.value = defaults.lightPattern;
+  controls.lightText.value = defaults.lightText;
+  controls.lightPatternSize.value = defaults.lightPatternSize;
+  controls.lightPatternGap.value = defaults.lightPatternGap;
+  controls.lightPatternRowGap.value = defaults.lightPatternRowGap;
+  controls.lightPatternGapLinked.checked = true;
   controls.shapeHue.value = defaults.shapeHue;
   controls.shapeLight.value = defaults.shapeLight;
   controls.shapeSat.value = defaults.shapeSat;
@@ -928,29 +1204,68 @@ controls.dropZone.addEventListener("drop", (event) => {
   loadFile(event.dataTransfer.files?.[0]);
 });
 
+function refreshPreview() {
+  if (currentImage) drawUploadedImage(currentImage);
+  else drawEmptyState();
+}
+
+function syncLinkedLayerForControl(control) {
+  ["dark", "mid", "light", "shape", "stroke", "bg"].forEach((layer) => {
+    if (control === controls[`${layer}PatternGap`] || control === controls[`${layer}PatternRowGap`]) {
+      syncLinkedGap(layer, control);
+    }
+  });
+}
+
+function syncValueInputToRange(input) {
+  const rangeKey = Object.keys(controls).find((key) => controls[`${key}Value`] === input);
+  const range = controls[rangeKey];
+  if (!(range instanceof HTMLInputElement)) return false;
+  if (input.value.trim() === "") return false;
+  const raw = Number(input.value);
+  if (!Number.isFinite(raw)) return false;
+  const min = Number(range.min);
+  const max = Number(range.max);
+  const value = Math.max(min, Math.min(max, raw));
+  range.value = String(value);
+  syncLinkedLayerForControl(range);
+  return true;
+}
+
+valuePairKeys().forEach((valueKey) => {
+  const input = controls[valueKey];
+  input.addEventListener("input", () => {
+    if (syncValueInputToRange(input)) refreshPreview();
+  });
+  input.addEventListener("change", () => {
+    syncValueInputToRange(input);
+    refreshPreview();
+  });
+});
+
 Object.values(controls).forEach((control) => {
-  if ((control instanceof HTMLInputElement && control.type !== "file") || control instanceof HTMLSelectElement) {
+  if (control instanceof HTMLInputElement && control.classList.contains("value-input")) return;
+  if (
+    (control instanceof HTMLInputElement && control.type !== "file")
+    || control instanceof HTMLSelectElement
+    || control instanceof HTMLTextAreaElement
+  ) {
     control.addEventListener("input", () => {
-      ["shape", "stroke", "bg"].forEach((layer) => {
-        if (control === controls[`${layer}PatternGap`] || control === controls[`${layer}PatternRowGap`]) {
-          syncLinkedGap(layer, control);
-        }
-      });
-      if (currentImage) drawUploadedImage(currentImage);
-      else drawEmptyState();
+      syncLinkedLayerForControl(control);
+      refreshPreview();
     });
     control.addEventListener("change", () => {
-      ["shape", "stroke", "bg"].forEach((layer) => {
+      ["dark", "mid", "light", "shape", "stroke", "bg"].forEach((layer) => {
         if (control === controls[`${layer}PatternGapLinked`] && control.checked) {
           syncLinkedGap(layer, controls[`${layer}PatternGap`]);
         }
       });
-      if (currentImage) drawUploadedImage(currentImage);
-      else drawEmptyState();
+      refreshPreview();
     });
   }
 });
 
+configureValueInputs();
 updateReadouts();
 drawEmptyState();
 renderStash();
