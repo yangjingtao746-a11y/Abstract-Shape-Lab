@@ -159,6 +159,7 @@ let currentRenderMode = "contour";
 let stashItems = [];
 let hasRenderedImage = false;
 const size = sourceCanvas.width;
+const MAX_STASH_ITEMS = 100;
 const defaults = {
   preContrast: "1",
   blackPoint: "0",
@@ -863,7 +864,7 @@ function stashCurrent() {
     dataUrl: resultCanvas.toDataURL("image/png"),
     svgText: buildSvg(),
   };
-  stashItems = [item, ...stashItems].slice(0, 12);
+  stashItems = [item, ...stashItems].slice(0, MAX_STASH_ITEMS);
   if (controls.loadState) controls.loadState.textContent = "已暂存";
   renderStash();
 }
