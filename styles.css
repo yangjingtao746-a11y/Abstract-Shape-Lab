@@ -298,6 +298,29 @@ h2 {
   font-weight: 800;
 }
 
+.panel-toggle {
+  min-height: 0;
+  padding: 0 4px;
+  border: 0;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.panel-toggle:hover {
+  color: var(--ink);
+  background: #fff;
+}
+
+.option-box.is-collapsed {
+  gap: 0;
+}
+
+.option-box.is-collapsed > :not(legend) {
+  display: none;
+}
+
 .mode-panel[hidden] {
   display: none;
 }
@@ -591,6 +614,24 @@ textarea {
   outline-offset: -8px;
 }
 
+.restore-design {
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.restore-design:hover {
+  background: transparent;
+}
+
+.restore-design:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .compare-card img {
   width: 100%;
   aspect-ratio: 1 / 1;
@@ -668,6 +709,7 @@ textarea {
     top: 18px;
     right: 18px;
   }
+
 }
 
 @media (max-width: 900px) {

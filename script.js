@@ -286,6 +286,40 @@ function updateModePanels() {
   document.querySelectorAll(".mode-luma").forEach((item) => {
     item.hidden = !isLuma;
   });
+  collapsibleBoxes().forEach(syncPanelToggleLabel);
+}
+
+function collapsibleBoxes() {
+  return [...document.querySelectorAll(".option-box")].filter((box) => !box.classList.contains("image-adjust"));
+}
+
+function syncPanelToggleLabel(box) {
+  const button = box.querySelector(".panel-toggle");
+  if (!button) return;
+  const title = button.dataset.title || button.textContent.replace(/^[+−]\s*/, "");
+  button.textContent = `${box.classList.contains("is-collapsed") ? "+" : "−"} ${title}`;
+  button.setAttribute("aria-expanded", String(!box.classList.contains("is-collapsed")));
+}
+
+function setBoxCollapsed(box, collapsed) {
+  box.classList.toggle("is-collapsed", collapsed);
+  syncPanelToggleLabel(box);
+}
+
+function setupCollapsiblePanels() {
+  collapsibleBoxes().forEach((box) => {
+    const legend = box.querySelector("legend");
+    if (!legend || legend.querySelector(".panel-toggle")) return;
+    const title = legend.textContent.trim();
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "panel-toggle";
+    button.dataset.title = title;
+    legend.textContent = "";
+    legend.append(button);
+    button.addEventListener("click", () => setBoxCollapsed(box, !box.classList.contains("is-collapsed")));
+    syncPanelToggleLabel(box);
+  });
 }
 
 function drawEmptyState() {
@@ -852,6 +886,38 @@ function currentParamsSummary() {
   return `轮廓概括 / 概括 ${controls.detail.value} / 噪音 ${controls.noise.value} / ${controls.transparentBg.checked ? "透明底" : "有背景"}`;
 }
 
+function isStateControl(control) {
+  return (
+    (control instanceof HTMLInputElement && control.type !== "file" && !control.classList.contains("value-input"))
+    || control instanceof HTMLSelectElement
+    || control instanceof HTMLTextAreaElement
+  );
+}
+
+function captureDesignState() {
+  const state = {};
+  Object.entries(controls).forEach(([key, control]) => {
+    if (!isStateControl(control)) return;
+    state[key] = control instanceof HTMLInputElement && control.type === "checkbox"
+      ? control.checked
+      : control.value;
+  });
+  return state;
+}
+
+function applyDesignState(state) {
+  if (!state) return false;
+  Object.entries(state).forEach(([key, value]) => {
+    const control = controls[key];
+    if (!isStateControl(control)) return;
+    if (control instanceof HTMLInputElement && control.type === "checkbox") control.checked = Boolean(value);
+    else control.value = String(value);
+  });
+  updateReadouts();
+  refreshPreview();
+  return true;
+}
+
 function stashCurrent() {
   if (!hasRenderedImage) return;
   const id = Date.now();
@@ -861,6 +927,8 @@ function stashCurrent() {
     summary: currentParamsSummary(),
     mode: currentRenderMode,
     shapes: lastShapes.length,
+    state: captureDesignState(),
+    sourceDataUrl: currentImageDataUrl,
     dataUrl: resultCanvas.toDataURL("image/png"),
     svgText: buildSvg(),
   };
@@ -903,7 +971,9 @@ function renderCompare() {
     .map((item, index) => `
       <article class="compare-card">
         <button class="card-delete" type="button" data-action="delete" data-id="${item.id}" aria-label="删除暂存">×</button>
-        <img src="${item.dataUrl}" alt="暂存图 ${index + 1}">
+        <button class="restore-design" type="button" data-action="restore" data-id="${item.id}" aria-label="恢复暂存 ${stashItems.length - index} 的设置">
+          <img src="${item.dataUrl}" alt="暂存图 ${index + 1}">
+        </button>
         <div class="compare-info">
           <strong>暂存 ${stashItems.length - index}</strong>
           <span>${item.summary}</span>
@@ -923,6 +993,7 @@ function renderCompare() {
       if (button.dataset.action === "delete") deleteStash(id);
       if (button.dataset.action === "download-png") downloadStashPng(id);
       if (button.dataset.action === "download-svg") downloadStashSvg(id);
+      if (button.dataset.action === "restore") restoreStashDesign(id);
     });
   });
 }
@@ -937,6 +1008,26 @@ function deleteStash(id) {
   stashItems = stashItems.filter((item) => item.id !== id);
   renderStash();
   if (stashItems.length > 0) openCompare();
+}
+
+function restoreStashDesign(id) {
+  const item = stashItems.find((entry) => entry.id === id);
+  if (!item) return;
+  const finishRestore = () => {
+    if (!applyDesignState(item.state)) return;
+    controls.comparePanel.hidden = true;
+    if (controls.loadState) controls.loadState.textContent = "已恢复暂存";
+  };
+  if (item.sourceDataUrl && item.sourceDataUrl !== currentImageDataUrl) {
+    const image = new Image();
+    image.onload = () => {
+      currentImage = image;
+      finishRestore();
+    };
+    image.src = item.sourceDataUrl;
+    return;
+  }
+  finishRestore();
 }
 
 function downloadStashPng(id) {
@@ -1267,6 +1358,7 @@ Object.values(controls).forEach((control) => {
 });
 
 configureValueInputs();
+setupCollapsiblePanels();
 updateReadouts();
 drawEmptyState();
 renderStash();
